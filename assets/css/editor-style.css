@@ -1,0 +1,75 @@
+/**
+ * Editor Styles for Gutenberg
+ * @package InnovLaTuque_Thème
+ */
+
+/* Match front-end color scheme */
+:root {
+    --emerald-500: #10b981;
+    --emerald-600: #059669;
+}
+
+.editor-styles-wrapper {
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: #1e293b;
+}
+
+/* Block Editor Typography */
+.editor-styles-wrapper h1,
+.editor-styles-wrapper h2,
+.editor-styles-wrapper h3,
+.editor-styles-wrapper h4,
+.editor-styles-wrapper h5,
+.editor-styles-wrapper h6 {
+    font-weight: 700;
+    line-height: 1.2;
+    color: #0f172a;
+}
+
+.editor-styles-wrapper p {
+    line-height: 1.75;
+    margin-bottom: 1rem;
+}
+
+/* Links */
+.editor-styles-wrapper a {
+    color: var(--emerald-600);
+    text-decoration: underline;
+}
+
+.editor-styles-wrapper a:hover {
+    color: var(--emerald-500);
+}
+
+/* Buttons */
+.editor-styles-wrapper .wp-block-button__link {
+    background-color: var(--emerald-600);
+    color: #fff;
+    border-radius: 0.5rem;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    transition: background-color 0.3s ease;
+}
+
+.editor-styles-wrapper .wp-block-button__link:hover {
+    background-color: var(--emerald-500);
+}
+
+/* Quote Blocks */
+.editor-styles-wrapper .wp-block-quote {
+    border-left: 4px solid var(--emerald-500);
+    padding-left: 1.5rem;
+    font-style: italic;
+    color: #475569;
+}
+
+/* Code Blocks */
+.editor-styles-wrapper code,
+.editor-styles-wrapper .wp-block-code {
+    background-color: #f1f5f9;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-family: 'Monaco', 'Courier New', monospace;
+}

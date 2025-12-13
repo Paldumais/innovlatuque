@@ -18,7 +18,7 @@ get_header();
                 <header class="entry-header mb-8 text-center">
                     <?php the_title( '<h1 class="entry-title text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white">', '</h1>' ); ?>
                     <div class="mt-4 text-sm text-slate-500 dark:text-slate-400">
-                        <time datetime="<?php echo get_the_date( 'c' ); ?>"><?php echo get_the_date(); ?></time>
+                        <time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date() ); ?></time>
                     </div>
                 </header>
 
@@ -40,6 +40,13 @@ get_header();
                     );
                     ?>
                 </div><!-- .entry-content -->
+
+                <?php
+                // If comments are open or we have at least one comment, load up the comment template.
+                if ( comments_open() || get_comments_number() ) :
+                    comments_template();
+                endif;
+                ?>
 
             </article><!-- #post-<?php the_ID(); ?> -->
 

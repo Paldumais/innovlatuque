@@ -19,21 +19,21 @@ get_header(); ?>
             <?php while ( have_posts() ) : the_post(); ?>
                 <article id="post-<?php the_ID(); ?>" <?php post_class('aos-animate bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden hover:shadow-xl dark:hover:shadow-emerald-900/50 transition-shadow duration-300 flex flex-col'); ?>>
                     <?php if ( has_post_thumbnail() ) : ?>
-                        <a href="<?php the_permalink(); ?>" class="block">
+                        <a href="<?php echo esc_url( get_permalink() ); ?>" class="block">
                             <?php the_post_thumbnail('medium_large', ['class' => 'w-full h-48 object-cover']); ?>
                         </a>
                     <?php endif; ?>
                     <div class="p-6 flex flex-col flex-grow">
                         <div class="text-sm text-slate-500 dark:text-slate-400 mb-2">
-                            <time datetime="<?php echo get_the_date( 'c' ); ?>"><?php echo get_the_date(); ?></time>
+                            <time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date() ); ?></time>
                         </div>
                         <h2 class="entry-title text-xl font-bold mb-2">
-                            <a href="<?php the_permalink(); ?>" class="text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-500 transition"><?php the_title(); ?></a>
+                            <a href="<?php echo esc_url( get_permalink() ); ?>" class="text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-500 transition"><?php echo esc_html( get_the_title() ); ?></a>
                         </h2>
                         <div class="entry-summary text-slate-600 dark:text-slate-400 flex-grow">
                             <?php the_excerpt(); ?>
                         </div>
-                        <a href="<?php the_permalink(); ?>" class="mt-4 inline-block text-emerald-600 dark:text-emerald-500 font-semibold hover:underline" data-lang="learnMore">Lire la suite &rarr;</a>
+                        <a href="<?php echo esc_url( get_permalink() ); ?>" class="mt-4 inline-block text-emerald-600 dark:text-emerald-500 font-semibold hover:underline" data-lang="learnMore"><?php esc_html_e( 'Lire la suite', 'innovlatuquetheme' ); ?> &rarr;</a>
                     </div>
                 </article>
             <?php endwhile; ?>

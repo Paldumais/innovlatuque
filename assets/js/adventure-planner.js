@@ -36,10 +36,19 @@
             console.log('Selected activities:', selected);
             console.log('Selected season:', selectedSeason);
             
-            // You can implement actual functionality here
-            // For example, redirect to a planning page with parameters
-            // Or open a modal with personalized suggestions
-            alert('Planification de votre aventure en cours...');
+            // TODO: Implement actual functionality here
+            // For now, we'll show a simple browser notification
+            // In production, this should redirect to a planning page or show a modal
+            if (selected.length > 0) {
+                // Create a simple toast-like notification
+                const message = 'Planification de votre aventure en cours...';
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification('InnovLaTuque', { body: message });
+                } else {
+                    // Fallback to alert for now
+                    alert(message);
+                }
+            }
         }
         
         /**

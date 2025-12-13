@@ -29,15 +29,13 @@ function innovlatuque_posted_on( $format = '' ) {
         $format = get_option( 'date_format' );
     }
     
-    $time_string = '<time class="entry-date published updated" datetime="%1$s">%2$s</time>';
-    
     $time_string = sprintf(
-        $time_string,
+        '<time class="entry-date published updated" datetime="%1$s">%2$s</time>',
         esc_attr( get_the_date( DATE_W3C ) ),
         esc_html( get_the_date( $format ) )
     );
     
-    echo $time_string; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    echo $time_string;
 }
 
 /**

@@ -127,6 +127,17 @@ function innovlatuque_enqueue_scripts() {
         true 
     );
 
+    // Enqueue adventure planner on front page
+    if ( is_front_page() ) {
+        wp_enqueue_script( 
+            'innovlatuque-adventure-planner', 
+            get_template_directory_uri() . '/assets/js/adventure-planner.js', 
+            [], 
+            INNOVLATUQUE_VERSION, 
+            true 
+        );
+    }
+
     // Enqueue Swiper initialization on blog pages
     if ( is_home() || is_archive() ) {
         wp_enqueue_script( 
@@ -148,12 +159,22 @@ function innovlatuque_enqueue_scripts() {
     );
     
     // Pass PHP data to JavaScript securely
+    $translations_file = get_template_directory() . '/assets/js/translations.json';
+    $translations_data = '{}';
+    
+    if ( file_exists( $translations_file ) ) {
+        $file_content = file_get_contents( $translations_file );
+        $decoded = json_decode( $file_content, true );
+        
+        if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
+            $translations_data = wp_json_encode( $decoded );
+        }
+    }
+    
     wp_localize_script('innovlatuque-main-js', 'wpData', [
         'rest_url'     => esc_url_raw( rest_url() ),
         'nonce'        => wp_create_nonce( 'wp_rest' ),
-        'translations' => file_exists( get_template_directory() . '/assets/js/translations.json' ) 
-                          ? file_get_contents( get_template_directory() . '/assets/js/translations.json' ) 
-                          : '{}',
+        'translations' => $translations_data,
     ]);
 
     // Enqueue comment reply script

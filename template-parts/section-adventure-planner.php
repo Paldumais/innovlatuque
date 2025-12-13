@@ -70,7 +70,17 @@
                         ],
                     ];
 
-                    foreach ( $activities as $activity ) : ?>
+                    foreach ( $activities as $activity ) :
+                        // Sanitize SVG icon paths - they're hardcoded and safe
+                        $allowed_svg = [
+                            'path' => [
+                                'stroke-linecap' => true,
+                                'stroke-linejoin' => true,
+                                'stroke-width' => true,
+                                'd' => true,
+                            ],
+                        ];
+                        ?>
                         <div>
                             <input 
                                 type="checkbox" 
@@ -83,7 +93,7 @@
                                 class="flex flex-col items-center justify-center p-4 border-2 border-slate-300 dark:border-slate-600 rounded-lg cursor-pointer hover:border-emerald-500 dark:hover:border-emerald-400 transition duration-300 text-slate-700 dark:text-slate-300"
                             >
                                 <svg class="w-8 h-8 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                    <?php echo $activity['icon']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    <?php echo wp_kses( $activity['icon'], $allowed_svg ); ?>
                                 </svg>
                                 <span class="text-sm font-medium text-center"><?php echo esc_html( $activity['label'] ); ?></span>
                             </label>
@@ -136,42 +146,3 @@
         </div>
     </div>
 </section>
-
-<script>
-// Simple adventure planner interaction
-document.addEventListener('DOMContentLoaded', function() {
-    const checkboxes = document.querySelectorAll('.adventure-checkbox');
-    const planButton = document.getElementById('plan-adventure-btn');
-    
-    function updateButton() {
-        const checkedCount = document.querySelectorAll('.adventure-checkbox:checked').length;
-        planButton.disabled = checkedCount === 0;
-    }
-    
-    checkboxes.forEach(checkbox => {
-        checkbox.addEventListener('change', updateButton);
-    });
-    
-    planButton.addEventListener('click', function() {
-        const selected = Array.from(document.querySelectorAll('.adventure-checkbox:checked'))
-            .map(cb => cb.value);
-        const selectedSeason = document.querySelector('.season-btn.active')?.dataset.season;
-        
-        console.log('Selected activities:', selected);
-        console.log('Selected season:', selectedSeason);
-        
-        // You can implement actual functionality here
-        alert('Planification de votre aventure en cours...');
-    });
-    
-    // Season selection
-    document.querySelectorAll('.season-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('.season-btn').forEach(b => {
-                b.classList.remove('active', 'border-emerald-500', 'dark:border-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-900/20');
-            });
-            this.classList.add('active', 'border-emerald-500', 'dark:border-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-900/20');
-        });
-    });
-});
-</script>

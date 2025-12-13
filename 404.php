@@ -40,7 +40,7 @@ get_header();
                     name="s" 
                     class="w-full px-6 py-4 pr-12 rounded-lg border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-emerald-500 dark:focus:border-emerald-400 focus:outline-none"
                     placeholder="<?php esc_attr_e( 'Rechercher sur le site...', 'innovlatuquetheme' ); ?>"
-                    value="<?php echo get_search_query(); ?>"
+                    value="<?php echo esc_attr( get_search_query() ); ?>"
                 >
                 <button 
                     type="submit" 

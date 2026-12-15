@@ -17,7 +17,7 @@ if ( is_home() ) {
 	while ( have_posts() ) {
 		the_post();
 		?>
-		<div class="entry-content container mx-auto px-6 pb-12 prose dark:prose-invert">
+		<div class="entry-content site-width py-8 prose dark:prose-invert">
 			<?php the_content(); ?>
 			<?php wp_link_pages(); ?>
 		</div>

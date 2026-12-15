@@ -7,7 +7,7 @@
 
 get_header(); ?>
 
-<div class="container mx-auto px-6 py-12">
+<div class="site-width py-12">
 	<header class="page-header mb-12">
 		<?php
 		the_archive_title( '<h1 class="text-4xl font-bold text-slate-900 dark:text-white">', '</h1>' );
@@ -15,7 +15,7 @@ get_header(); ?>
 		?>
 	</header>
 	<?php if ( have_posts() ) : ?>
-		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+		<div class="story-grid">
 			<?php
 			while ( have_posts() ) {
 				the_post();
@@ -27,7 +27,7 @@ get_header(); ?>
 			<?php the_posts_pagination( [ 'mid_size' => 2, 'prev_text' => '&larr;', 'next_text' => '&rarr;' ] ); ?>
 		</div>
 	<?php else : ?>
-		<p><?php esc_html_e( 'Désolé, aucun article ne correspond à vos critères.', 'innovlatuquetheme' ); ?></p>
+		<p data-lang="noPosts"><?php esc_html_e( 'Aucun article pour le moment.', 'innovlatuquetheme' ); ?></p>
 	<?php endif; ?>
 </div>
 <?php get_footer(); ?>

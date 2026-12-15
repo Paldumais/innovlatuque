@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="water" x2="0.1" y2="1"><stop stop-color="#b5e7d8"/><stop offset=".6" stop-color="#309d9e"/><stop offset="1" stop-color="#176c83"/></linearGradient>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7cc4d9"/><stop offset=".55" stop-color="#f4f1c7"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v360H0z"/>
+  <path fill="#fffbe5" d="M0 80q89-24 146-8l127 10H0zm286 7 49-3q30-12 53-7 46-17 89-3l112 13zm-91 14 78-5 122 5z"/>
+  <path fill="#72b7bd" d="M0 77 147 130 214 120 298 155 358 128 392 127 465 93 523 109 640 68V196H0Z"/>
+  <path fill="#478e9a" d="M0 90 111 116 163 147 220 145 258 159 317 162 388 142 441 143 547 106 640 86V212H0Z"/>
+  <path fill="#215970" d="M0 107 138 142 178 165 255 177 330 173 385 164 492 150 640 75V190H0Z"/>
+  <path fill="url(#water)" d="M0 182H640V360H0Z"/>
+  <path fill="#147677" d="m0 184 194-1 84 8-190 12 96 14-184 44zm640-1H367l126 11-43 8 106 11-72 15 156 31z"/>
+  <path fill="#dcf5d9" d="M203 187h221l-152 4zm65 18 123-6-42 6zm78 15 154-8-71 7zm-233 6 184-10-95 9zM13 259l207-23-59 14zm270-17 110-9-44 8zm87 60 214-26-79 18zM25 326l235-34-64 16z"/>
+  <path fill="#0b4255" d="M0 126q139 6 173 29l72 28H0zm640-27-65 31-100 27-59 27h224z"/>
+  <path fill="#103840" d="M0 175h640v5H0zm193 0L293 97h13l124 78h-7L302 102l-99 73zM236 181h12v14h-12zm154-2h12v19h-12z"/>
+  <path stroke="#103840" stroke-width="4" fill="none" d="M219 175v-17l19 17v-33l19 33v-47l21 47v-63l22 63V99l23 76v-62l25 62v-44l23 44v-31l23 31v-18l20 18"/>
+  <path fill="#083e44" d="M640 170v90l-198-66 76 3zm-640 0 181 35-50 9-131 4z"/>
+  <g transform="translate(345 275) rotate(-16)">
+    <path fill="#0a5669" d="M-106 2Q-61 14 68 6L21 22H-65ZM-161 21l117 4-91 6z"/>
+    <path fill="#ff8145" d="M-80-6Q-15-16 73-3L25 10H-55Z"/>
+    <path fill="#213737" d="M-61-4q53-6 114 0Q-4 11-61-4Z"/>
+    <path stroke="#472c1c" stroke-width="4" d="M-23 24 12-22"/>
+    <path fill="#ffc462" d="M-29 28-16 11l6 5-12 16zM8-22l9-13 7 5-10 12z"/>
+  </g>
+</svg>

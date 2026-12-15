@@ -54,22 +54,32 @@ function innovlatuque_enqueue_scripts() {
 	$uri = get_template_directory_uri();
 
 	wp_enqueue_style( 'innovlatuque-utilities', $uri . '/assets/css/theme.min.css', array(), INNOVLATUQUE_VERSION );
-	wp_enqueue_style( 'innovlatuque-style', $uri . '/style.css', array( 'innovlatuque-utilities' ), INNOVLATUQUE_VERSION );
+	// Conserver le nom de dépendance utilisé par les thèmes enfants.
+	wp_register_style( 'innovlatuque-style', false, array( 'innovlatuque-utilities' ), INNOVLATUQUE_VERSION );
+	wp_enqueue_style( 'innovlatuque-style' );
 	if ( is_child_theme() ) {
 		wp_enqueue_style( 'innovlatuque-child', get_stylesheet_uri(), array( 'innovlatuque-style' ), wp_get_theme()->get( 'Version' ) );
 	}
 
-	wp_enqueue_script( 'innovlatuque-mode', $uri . '/assets/js/mode.js', array(), INNOVLATUQUE_VERSION, false );
+	// WordPress 6.3+ applique defer. Les versions antérieures gardent le pied de page.
 	wp_enqueue_script( 'innovlatuque-main-js', $uri . '/assets/js/main.js', array(), INNOVLATUQUE_VERSION, true );
+	wp_script_add_data( 'innovlatuque-main-js', 'strategy', 'defer' );
 
 	$file = get_template_directory() . '/assets/js/translations.json';
 	$data = array(
 		'translations' => is_readable( $file ) ? json_decode( file_get_contents( $file ), true ) : array(),
 	);
 
-	if ( is_front_page() && innovlatuque_has_assistant() ) {
+	if ( is_front_page() && ! is_paged() && innovlatuque_has_assistant() ) {
+		wp_enqueue_script( 'innovlatuque-assistant', $uri . '/assets/js/assistant.js', array( 'innovlatuque-main-js' ), INNOVLATUQUE_VERSION, true );
+		wp_script_add_data( 'innovlatuque-assistant', 'strategy', 'defer' );
 		$data['endpoint'] = rest_url( 'innovlatuque/v1/generate' );
 		$data['nonce']    = wp_create_nonce( 'wp_rest' );
+	} elseif ( is_array( $data['translations'] ) ) {
+		// Les libellés de rédaction sont inutiles sur les pages publiques.
+		foreach ( $data['translations'] as $locale => $labels ) {
+			unset( $data['translations'][ $locale ]['assistant'] );
+		}
 	}
 
 	wp_add_inline_script(
@@ -80,4 +90,52 @@ function innovlatuque_enqueue_scripts() {
 }
 add_action( 'wp_enqueue_scripts', 'innovlatuque_enqueue_scripts' );
 
-require_once get_template_directory() . '/inc/customizer.php';
+/**
+ * Appliquer le mode de couleur avant le premier rendu, sans requête bloquante.
+ */
+function innovlatuque_critical_assets() {
+	printf(
+		'<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n",
+		esc_url( get_template_directory_uri() . '/assets/fonts/dm-sans-latin.woff2' )
+	);
+	$file = get_template_directory() . '/assets/js/mode.js';
+	if ( is_readable( $file ) ) {
+		wp_print_inline_script_tag( file_get_contents( $file ), array( 'id' => 'innovlatuque-mode' ) );
+	}
+}
+add_action( 'wp_head', 'innovlatuque_critical_assets', 1 );
+
+/**
+ * WordPress ajoute par défaut les anciens articles épinglés après la pagination.
+ * Les classer dans la requête du blogue évite de les répéter aux pages suivantes.
+ */
+function innovlatuque_prepare_blog( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_home() || $query->is_feed()
+		|| $query->get( 'ignore_sticky_posts' ) || $query->get( 'suppress_filters' ) ) {
+		return;
+	}
+
+	$sticky = wp_parse_id_list( get_option( 'sticky_posts', array() ) );
+	if ( $sticky ) {
+		$query->set( 'ignore_sticky_posts', true );
+		$query->set( 'innovlatuque_sticky_ids', $sticky );
+	}
+}
+add_action( 'pre_get_posts', 'innovlatuque_prepare_blog', 20 );
+
+function innovlatuque_blog_order( $orderby, $query ) {
+	global $wpdb;
+
+	$sticky = $query->get( 'innovlatuque_sticky_ids' );
+	if ( ! $sticky || ! $query->is_main_query() || ! $query->is_home() ) {
+		return $orderby;
+	}
+
+	$ids   = implode( ',', array_map( 'absint', $sticky ) );
+	$order = "CASE WHEN $wpdb->posts.ID IN ($ids) THEN 0 ELSE 1 END";
+	if ( $orderby ) {
+		$order .= ', ' . $orderby;
+	}
+	return $order . ", $wpdb->posts.ID DESC";
+}
+add_filter( 'posts_orderby', 'innovlatuque_blog_order', 10, 2 );

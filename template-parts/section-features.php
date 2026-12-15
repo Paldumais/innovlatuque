@@ -14,14 +14,14 @@ $innovlatuque_news = new WP_Query(
 	)
 );
 ?>
-<section id="features" class="container mx-auto px-6 py-16">
-	<h2 class="text-center text-3xl md:text-4xl font-bold mb-10" data-lang="featuredTitle"><?php esc_html_e( 'À la une', 'innovlatuquetheme' ); ?></h2>
+<section id="features" class="site-width news">
+	<h2 class="section-heading" data-lang="featuredTitle"><?php esc_html_e( 'À la une', 'innovlatuquetheme' ); ?></h2>
 	<?php if ( $innovlatuque_news->have_posts() ) : ?>
-		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+		<div class="story-grid">
 			<?php
 			while ( $innovlatuque_news->have_posts() ) {
 				$innovlatuque_news->the_post();
-				get_template_part( 'template-parts/card' );
+				get_template_part( 'template-parts/card', null, array( 'featured' => true ) );
 			}
 			wp_reset_postdata();
 			?>

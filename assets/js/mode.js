@@ -3,7 +3,7 @@
 	let dark = window.matchMedia( '(prefers-color-scheme: dark)' ).matches;
 	try {
 		const saved = localStorage.getItem( 'innovlatuque-mode' );
-		if ( saved ) {
+		if ( saved === 'dark' || saved === 'light' ) {
 			dark = saved === 'dark';
 		}
 	} catch {

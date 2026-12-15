@@ -1,20 +1,44 @@
 <?php
 /**
- * Aperçu d'un article.
+ * Un lien par article. Les dimensions de la vignette sont réservées en CSS.
  *
  * @package InnovLaTuque
  */
+
+$innovlatuque_categories = get_the_category();
+$innovlatuque_featured   = ! empty( $args['featured'] );
+$innovlatuque_title      = get_the_title() ?: __( 'Sans titre', 'innovlatuquetheme' );
 ?>
-<article id="post-<?php the_ID(); ?>" <?php post_class( 'bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-shadow' ); ?>>
-	<?php if ( has_post_thumbnail() ) : ?>
-		<?php the_post_thumbnail( 'medium_large', array( 'class' => 'w-full h-48 object-cover' ) ); ?>
-	<?php endif; ?>
-	<div class="p-6">
-		<time class="text-sm text-slate-600 dark:text-slate-300" datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date() ); ?></time>
-		<h2 class="entry-title text-xl font-bold my-2">
-			<a href="<?php the_permalink(); ?>" class="hover:underline"><?php echo esc_html( get_the_title() ?: __( 'Sans titre', 'innovlatuquetheme' ) ); ?></a>
-		</h2>
-		<div class="entry-summary text-slate-600 dark:text-slate-300"><?php the_excerpt(); ?></div>
-		<a href="<?php the_permalink(); ?>" class="mt-4 inline-block text-emerald-700 dark:text-emerald-400 font-semibold hover:underline" data-lang="learnMore"><?php esc_html_e( 'Lire la suite →', 'innovlatuquetheme' ); ?></a>
+<article id="post-<?php the_ID(); ?>" <?php post_class( 'story' ); ?>>
+	<div class="story-art">
+		<?php
+		if ( has_post_thumbnail() ) {
+			the_post_thumbnail(
+				'medium_large',
+				array(
+					'alt'   => '',
+					'sizes' => '(max-width: 679px) 92vw, (max-width: 999px) 45vw, (max-width: 1340px) 30vw, 392px',
+				)
+			);
+		}
+		?>
+		<?php if ( $innovlatuque_categories ) : ?>
+			<span class="category-label"><?php echo esc_html( $innovlatuque_categories[0]->name ); ?></span>
+		<?php endif; ?>
+	</div>
+	<div class="story-text">
+		<time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date() ); ?></time>
+		<?php if ( $innovlatuque_featured ) : ?>
+			<h3 class="entry-title">
+		<?php else : ?>
+			<h2 class="entry-title">
+		<?php endif; ?>
+			<a href="<?php the_permalink(); ?>"><?php echo esc_html( $innovlatuque_title ); ?></a>
+		<?php echo $innovlatuque_featured ? '</h3>' : '</h2>'; ?>
+		<p class="entry-summary"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 22 ) ); ?></p>
+		<span class="story-more" aria-hidden="true">
+			<span data-lang="learnMore"><?php esc_html_e( 'Lire la suite', 'innovlatuquetheme' ); ?></span>
+			<svg class="icon" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+		</span>
 	</div>
 </article>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: InnovLaTuque Gemini
  * Description: Assistance à la rédaction pour les membres autorisés à rédiger des articles.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires PHP: 7.4
  * Requires at least: 5.8
  * Text Domain: innovlatuque-gemini
@@ -33,7 +33,8 @@ function innovlatuque_gemini_can_generate() {
  * @param WP_REST_Request $request Requête du navigateur.
  */
 function innovlatuque_gemini_permission( $request ) {
-	return innovlatuque_gemini_can_generate() && wp_verify_nonce( $request->get_header( 'X-WP-Nonce' ), 'wp_rest' );
+	$nonce = $request->get_header( 'X-WP-Nonce' );
+	return innovlatuque_gemini_can_generate() && $nonce && wp_verify_nonce( $nonce, 'wp_rest' );
 }
 
 /**
@@ -73,6 +74,56 @@ function innovlatuque_gemini_register_routes() {
 add_action( 'rest_api_init', 'innovlatuque_gemini_register_routes' );
 
 /**
+ * Réserver un appel avant de contacter Google. Un seul compteur non préchargé
+ * par compte et par site, sans conserver le texte. La comparaison en base évite
+ * de perdre des incréments lors de soumissions simultanées, même sans Redis.
+ *
+ * @return int|WP_Error 0 si autorisé, sinon délai en secondes ou erreur de base.
+ */
+function innovlatuque_gemini_reserve() {
+	global $wpdb;
+	$name  = 'innovlatuque_gemini_rate_' . get_current_user_id();
+	$limit = max( 1, (int) apply_filters( 'innovlatuque_gemini_requests_per_minute', 5 ) );
+
+	for ( $attempt = 0; $attempt < 3; ++$attempt ) {
+		$now = time();
+		$old = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name = %s", $name ) );
+		if ( null === $old ) {
+			$written = $wpdb->query(
+				$wpdb->prepare(
+					"INSERT IGNORE INTO $wpdb->options (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+					$name,
+					( $now + MINUTE_IN_SECONDS ) . ':1'
+				)
+			);
+		} else {
+			list( $until, $count ) = array_map( 'intval', explode( ':', $old . ':' ) );
+			if ( $until <= $now ) {
+				$until = $now + MINUTE_IN_SECONDS;
+				$count = 0;
+			}
+			if ( $count >= $limit ) {
+				return $until - $now;
+			}
+			$written = $wpdb->update(
+				$wpdb->options,
+				array( 'option_value' => $until . ':' . ( $count + 1 ) ),
+				array( 'option_name' => $name, 'option_value' => $old )
+			);
+		}
+
+		if ( 1 === $written ) {
+			return 0;
+		}
+		if ( false === $written ) {
+			break;
+		}
+	}
+
+	return new WP_Error( 'innovlatuque_busy', __( 'Réessayez plus tard.', 'innovlatuque-gemini' ), array( 'status' => 503 ) );
+}
+
+/**
  * Transmettre une consigne contrôlée et retourner seulement le texte produit.
  *
  * @param WP_REST_Request $request Requête validée.
@@ -82,6 +133,21 @@ function innovlatuque_gemini_generate( $request ) {
 	$text = trim( $request['text'] );
 	if ( '' === $text ) {
 		return new WP_Error( 'innovlatuque_empty', __( 'Texte requis.', 'innovlatuque-gemini' ), array( 'status' => 400 ) );
+	}
+
+	$delay = innovlatuque_gemini_reserve();
+	if ( is_wp_error( $delay ) ) {
+		return $delay;
+	}
+	if ( $delay ) {
+		return new WP_REST_Response(
+			array(
+				'code'    => 'innovlatuque_rate_limit',
+				'message' => __( 'Limite atteinte. Réessayez dans une minute.', 'innovlatuque-gemini' ),
+			),
+			429,
+			array( 'Retry-After' => (string) $delay, 'Cache-Control' => 'private, no-store' )
+		);
 	}
 
 	$instruction  = 'ideas' === $request['task']
@@ -120,7 +186,11 @@ function innovlatuque_gemini_generate( $request ) {
 		$result = json_decode( wp_remote_retrieve_body( $response ), true );
 		$answer = $result['candidates'][0]['content']['parts'][0]['text'] ?? '';
 		if ( is_string( $answer ) && '' !== trim( $answer ) ) {
-			return rest_ensure_response( array( 'text' => trim( $answer ) ) );
+			return new WP_REST_Response(
+				array( 'text' => trim( $answer ) ),
+				200,
+				array( 'Cache-Control' => 'private, no-store' )
+			);
 		}
 	}
 

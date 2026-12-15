@@ -1,10 +1,34 @@
 <?php
+/**
+ * Page d'accueil statique ou liste des derniers articles.
+ *
+ * @package InnovLaTuque
+ */
+
 get_header();
 
-get_template_part('template-parts/section-hero');
-get_template_part('template-parts/section-features');
-get_template_part('template-parts/section-directory');
-get_template_part('template-parts/section-idea-generator');
-get_template_part('template-parts/section-adventure-planner');
+if ( ! is_paged() ) {
+	get_template_part( 'template-parts/section-hero' );
+}
+
+if ( is_home() ) {
+	get_template_part( 'template-parts/posts' );
+} else {
+	while ( have_posts() ) {
+		the_post();
+		?>
+		<div class="entry-content container mx-auto px-6 pb-12 prose dark:prose-invert">
+			<?php the_content(); ?>
+			<?php wp_link_pages(); ?>
+		</div>
+		<?php
+	}
+	get_template_part( 'template-parts/section-features' );
+}
+
+if ( ! is_paged() && innovlatuque_has_assistant() ) {
+	get_template_part( 'template-parts/section-idea-generator' );
+	get_template_part( 'template-parts/modal-project' );
+}
 
 get_footer();

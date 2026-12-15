@@ -1,248 +1,143 @@
-// --- Fichier: assets/js/main.js ---
-/**
- * Fichier JavaScript principal pour le thème InnovLaTuque.
- * Version: 2.0.0 (Révisé)
- * Description: Gère l'interactivité du site avec une structure modulaire,
- * robuste et facile à déboguer.
- */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener( 'DOMContentLoaded', () => {
+	const { translations, endpoint, nonce } = window.innovlatuqueData || {};
+	const root = document.documentElement;
+	let language = 'fr';
 
-    // =========================================================================
-    // APP STATE & CONFIGURATION
-    // =========================================================================
-    const config = {
-        apiKey: window.wpData?.apiKey || "",
-        lang: localStorage.getItem('lang') || 'fr',
-        translations: JSON.parse(window.wpData?.translations || '{}')
-    };
+	function remember( key, value ) {
+		try {
+			localStorage.setItem( key, value );
+		} catch {
+			// Le choix reste actif pour cette page.
+		}
+	}
 
-    // =========================================================================
-    // UI MODULES (IIFE Pattern)
-    // Chaque module est isolé pour éviter les conflits de variables.
-    // =========================================================================
+	function translate( lang ) {
+		const labels = translations?.[ lang ];
+		if ( ! labels ) {
+			return;
+		}
+		language = lang;
+		root.lang = lang === 'fr' ? 'fr-CA' : 'en-CA';
+		document.querySelectorAll( '[data-lang]' ).forEach( ( element ) => {
+			const label = labels[ element.dataset.lang ];
+			if ( typeof label === 'string' ) {
+				element.textContent = label;
+			}
+		} );
+		document.querySelectorAll( '[data-lang-switcher]' ).forEach( ( button ) => {
+			button.textContent = lang === 'fr' ? 'EN' : 'FR';
+			button.hidden = false;
+		} );
+	}
 
-    /**
-     * Gère le changement de langue et la mise à jour des textes.
-     */
-    const LanguageModule = (() => {
-        function switchLanguage(lang) {
-            config.lang = lang;
-            localStorage.setItem('lang', lang);
-            document.documentElement.lang = lang === 'fr' ? 'fr-CA' : 'en-US';
-            
-            const langData = config.translations[lang] || {};
+	try {
+		language = localStorage.getItem( 'lang' ) === 'en' ? 'en' : 'fr';
+	} catch {
+		// Conserver le français si le stockage est désactivé.
+	}
+	translate( language );
+	document.querySelectorAll( '[data-lang-switcher]' ).forEach( ( button ) => {
+		button.addEventListener( 'click', () => {
+			translate( language === 'fr' ? 'en' : 'fr' );
+			remember( 'lang', language );
+		} );
+	} );
 
-            document.querySelectorAll('[data-lang]').forEach(el => {
-                const key = el.dataset.lang;
-                if (langData[key]) el.innerHTML = langData[key];
-            });
+	const mode = document.getElementById( 'dark-mode-toggle' );
+	if ( mode ) {
+		mode.hidden = false;
+		mode.setAttribute( 'aria-pressed', root.classList.contains( 'dark' ) );
+		mode.addEventListener( 'click', () => {
+			const dark = root.classList.toggle( 'dark' );
+			mode.setAttribute( 'aria-pressed', dark );
+			remember( 'innovlatuque-mode', dark ? 'dark' : 'light' );
+		} );
+	}
 
-            document.querySelectorAll('[data-lang-placeholder]').forEach(el => {
-                const key = el.dataset.langPlaceholder;
-                if (langData[key]) el.placeholder = langData[key];
-            });
+	function bindDialog( button, dialog ) {
+		if ( ! button || ! dialog?.showModal ) {
+			return;
+		}
+		button.hidden = false;
+		button.addEventListener( 'click', () => {
+			dialog.showModal();
+			button.setAttribute( 'aria-expanded', 'true' );
+		} );
+		dialog.addEventListener( 'close', () => button.setAttribute( 'aria-expanded', 'false' ) );
+		dialog.addEventListener( 'click', ( event ) => {
+			const box = dialog.getBoundingClientRect();
+			if ( event.target.closest( 'a, [data-lang-switcher]' ) ||
+				( event.target === dialog && ( event.clientX < box.left || event.clientX > box.right ||
+					event.clientY < box.top || event.clientY > box.bottom ) ) ) {
+				dialog.close();
+			}
+		} );
+	}
 
-            document.querySelectorAll('[data-lang-switcher]').forEach(el => {
-                el.textContent = langData.langSwitcher || (lang === 'fr' ? 'EN' : 'FR');
-            });
-        }
+	bindDialog( document.getElementById( 'mobile-menu-button' ), document.getElementById( 'mobile-menu-panel' ) );
+	bindDialog( document.querySelector( '.js-open-modal' ), document.getElementById( 'project-modal' ) );
 
-        function init() {
-            document.querySelectorAll('[data-lang-switcher]').forEach(switcher => {
-                switcher.addEventListener('click', () => switchLanguage(config.lang === 'fr' ? 'en' : 'fr'));
-            });
-            switchLanguage(config.lang); // Applique la langue au chargement
-        }
+	const track = document.querySelector( '.featured-posts' );
+	const controls = document.getElementById( 'featured-controls' );
+	if ( track && controls && track.children.length > 1 ) {
+		const update = () => {
+			controls.hidden = track.scrollWidth <= track.clientWidth + 1;
+			controls.firstElementChild.disabled = track.scrollLeft <= 1;
+			controls.lastElementChild.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+		};
+		const slide = ( direction ) => {
+			const step = track.children[ 1 ].offsetLeft - track.children[ 0 ].offsetLeft;
+			track.scrollBy( { left: direction * step } );
+		};
+		controls.firstElementChild.addEventListener( 'click', () => slide( -1 ) );
+		controls.lastElementChild.addEventListener( 'click', () => slide( 1 ) );
+		track.addEventListener( 'scroll', update, { passive: true } );
+		window.addEventListener( 'resize', update );
+		update();
+	}
 
-        return { init };
-    })();
+	function bindAssistant( task ) {
+		const form = document.getElementById( task + '-form' );
+		if ( ! form || ! endpoint || ! nonce || ! translations?.[ language ] ) {
+			return;
+		}
+		const field = form.querySelector( 'input, textarea' );
+		const button = form.querySelector( '[type="submit"]' );
+		const output = form.querySelector( '[role="status"]' );
+		form.closest( 'section, dialog' ).hidden = false;
 
-    /**
-     * Gère le menu de navigation mobile.
-     */
-    const MobileMenuModule = (() => {
-        const menuButton = document.getElementById('mobile-menu-button');
-        const closeButton = document.getElementById('mobile-menu-close-button');
-        const menuPanel = document.getElementById('mobile-menu-panel');
-        const menuOverlay = document.getElementById('mobile-menu-overlay');
+		form.addEventListener( 'submit', async ( event ) => {
+			event.preventDefault();
+			const text = field.value.trim();
+			const labels = translations[ language ];
+			if ( ! text ) {
+				output.textContent = labels.empty;
+				field.focus();
+				return;
+			}
+			button.disabled = true;
+			output.textContent = labels.loading;
+			try {
+				const response = await fetch( endpoint, {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+					body: JSON.stringify( { task, text, lang: language } ),
+				} );
+				if ( ! response.ok ) {
+					output.textContent = [ 401, 403 ].includes( response.status ) ? labels.expired : labels.error;
+					return;
+				}
+				const result = await response.json();
+				output.textContent = typeof result.text === 'string' && result.text.trim() ? result.text : labels.error;
+			} catch {
+				output.textContent = labels.error;
+			} finally {
+				button.disabled = false;
+			}
+		} );
+	}
 
-        function openMenu() {
-            if (!menuPanel || !menuOverlay) return;
-            menuPanel.classList.add('is-open');
-            menuOverlay.classList.remove('hidden');
-        }
-
-        function closeMenu() {
-            if (!menuPanel || !menuOverlay) return;
-            menuPanel.classList.remove('is-open');
-            menuOverlay.classList.add('hidden');
-        }
-
-        function init() {
-            if (!menuButton) return;
-            menuButton.addEventListener('click', openMenu);
-            closeButton?.addEventListener('click', closeMenu);
-            menuOverlay?.addEventListener('click', closeMenu);
-            menuPanel?.querySelectorAll('a, button').forEach(link => link.addEventListener('click', closeMenu));
-        }
-        return { init };
-    })();
-
-    /**
-     * Gère la fenêtre modale pour la proposition de projet.
-     */
-    const ModalModule = (() => {
-        const projectModal = document.getElementById('project-modal');
-        const closeModalBtn = document.getElementById('close-modal-btn');
-        const cancelModalBtn = document.getElementById('cancel-modal-btn');
-
-        function open() {
-            if (!projectModal) return;
-            projectModal.classList.remove('opacity-0', 'pointer-events-none');
-            projectModal.querySelector('.modal-container')?.classList.remove('scale-95');
-        }
-
-        function close() {
-            if (!projectModal) return;
-            projectModal.classList.add('opacity-0', 'pointer-events-none');
-            projectModal.querySelector('.modal-container')?.classList.add('scale-95');
-        }
-
-        function init() {
-            document.querySelectorAll('.js-open-modal').forEach(btn => btn.addEventListener('click', open));
-            closeModalBtn?.addEventListener('click', close);
-            cancelModalBtn?.addEventListener('click', close);
-            projectModal?.addEventListener('click', (e) => {
-                if (e.target === projectModal) close();
-            });
-        }
-        return { init };
-    })();
-
-    /**
-     * Gère les animations au défilement (Animate On Scroll).
-     */
-    const AnimationModule = (() => {
-        function init() {
-            if (!('IntersectionObserver' in window)) return;
-            
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('is-visible');
-                        observer.unobserve(entry.target);
-                    }
-                });
-            }, { threshold: 0.1 });
-
-            document.querySelectorAll('.aos-animate').forEach(el => observer.observe(el));
-        }
-        return { init };
-    })();
-
-    /**
-     * Gère toute la logique liée à l'API Gemini.
-     */
-    const GeminiModule = (() => {
-        // Elements for Idea Generator
-        const genBtn = document.getElementById('generate-ideas-btn');
-        const keywordsIn = document.getElementById('idea-keywords');
-        const resultsDiv = document.getElementById('idea-results');
-        const spinnerIdeas = document.getElementById('loading-spinner-ideas');
-        
-        // Elements for Project Assistant
-        const imprBtn = document.getElementById('improve-desc-btn');
-        const ideaIn = document.getElementById('project-idea-input');
-        const imprCont = document.getElementById('improved-desc-container');
-        const ideaOut = document.getElementById('project-idea-output');
-        const spinnerModal = document.getElementById('loading-spinner-modal');
-
-        async function callGemini(prompt) {
-            if (!config.apiKey) {
-                console.error("Gemini API Key is missing.");
-                throw new Error("La clé API n'est pas configurée.");
-            }
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${config.apiKey}`;
-            const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
-            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            
-            if (!response.ok) {
-                console.error("API Error Response:", await response.text());
-                throw new Error("Erreur de communication avec le service d'IA.");
-            }
-            const result = await response.json();
-            if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
-                return result.candidates[0].content.parts[0].text;
-            }
-            console.error("Unexpected API response structure:", result);
-            throw new Error("La réponse de l'IA est dans un format inattendu.");
-        }
-
-        function setupIdeaGenerator() {
-            if (!genBtn) return;
-            genBtn.addEventListener('click', async () => {
-                if (!keywordsIn.value.trim()) {
-                    resultsDiv.innerHTML = `<p class="text-red-500 text-center">${config.translations[config.lang].errorEnterKeyword}</p>`;
-                    return;
-                }
-                spinnerIdeas.classList.remove('hidden');
-                genBtn.disabled = true;
-                resultsDiv.innerHTML = `<p class="text-center text-slate-500">Recherche d'idées en cours...</p>`;
-                try {
-                    const prompt = config.translations[config.lang].geminiIdeaPrompt.replace('{keywords}', keywordsIn.value);
-                    const generatedText = await callGemini(prompt);
-                    let htmlContent = generatedText
-                        .replace(/### (.*)/g, '<div class="bg-white p-6 rounded-lg shadow border border-slate-200"><h3 class="text-xl font-bold text-slate-800 mb-2">$1</h3>')
-                        .replace(/\*\*(.*?):\*\* (.*)/g, '<p class="text-slate-600"><strong class="font-semibold text-slate-700">$1:</strong> $2</p>')
-                        .replace(/\n\n/g, '</div>').replace(/\n/g, '<br>');
-                    if ((htmlContent.match(/<div/g) || []).length > (htmlContent.match(/<\/div>/g) || []).length) htmlContent += '</div>';
-                    resultsDiv.innerHTML = htmlContent;
-                } catch (error) {
-                    resultsDiv.innerHTML = `<p class="text-red-500 text-center">${error.message}</p>`;
-                } finally {
-                    spinnerIdeas.classList.add('hidden');
-                    genBtn.disabled = false;
-                }
-            });
-        }
-
-        function setupProjectAssistant() {
-            if (!imprBtn) return;
-            imprBtn.addEventListener('click', async () => {
-                if (!ideaIn.value.trim()) {
-                    ideaOut.innerHTML = `<p class="text-red-500">${config.translations[config.lang].errorDescribeIdea}</p>`;
-                    imprCont.classList.remove('hidden');
-                    return;
-                }
-                spinnerModal.classList.remove('hidden');
-                imprBtn.disabled = true;
-                imprCont.classList.remove('hidden');
-                ideaOut.innerHTML = `<p class="text-center text-slate-500">Amélioration en cours...</p>`;
-                try {
-                    const prompt = config.translations[config.lang].geminiImprovePrompt.replace('{idea}', ideaIn.value);
-                    ideaOut.innerText = await callGemini(prompt);
-                } catch (error) {
-                    ideaOut.innerHTML = `<p class="text-red-500">${error.message}</p>`;
-                } finally {
-                    spinnerModal.classList.add('hidden');
-                    imprBtn.disabled = false;
-                }
-            });
-        }
-
-        function init() {
-            setupIdeaGenerator();
-            setupProjectAssistant();
-        }
-        return { init };
-    })();
-
-    // =========================================================================
-    // INITIALIZE ALL MODULES
-    // =========================================================================
-    LanguageModule.init();
-    MobileMenuModule.init();
-    ModalModule.init();
-    AnimationModule.init();
-    GeminiModule.init();
-});
+	bindAssistant( 'ideas' );
+	bindAssistant( 'improve' );
+} );

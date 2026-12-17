@@ -26,6 +26,10 @@ if ( is_home() ) {
 	get_template_part( 'template-parts/section-features' );
 }
 
+if ( ! is_paged() ) {
+	get_template_part( 'template-parts/section-transport' );
+}
+
 if ( ! is_paged() && innovlatuque_has_assistant() ) {
 	get_template_part( 'template-parts/section-idea-generator' );
 	get_template_part( 'template-parts/modal-project' );

@@ -1,4 +1,12 @@
 document.addEventListener( 'DOMContentLoaded', () => {
+	const schedules = document.querySelectorAll( '#transport details' );
+	if ( schedules.length === 2 ) {
+		const day = new Intl.DateTimeFormat( 'en-US', { timeZone: 'America/Toronto', weekday: 'short' } ).format();
+		if ( day !== 'Sat' ) {
+			schedules[ day === 'Fri' || day === 'Sun' ? 1 : 0 ].open = true;
+		}
+	}
+
 	const { translations } = window.innovlatuqueData || {};
 	const root = document.documentElement;
 	const switcher = document.querySelector( '[data-lang-switcher]' );

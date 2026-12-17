@@ -4,6 +4,8 @@
  * @package InnovLaTuque_Thème
  */
 
+require_once __DIR__ . '/transport.php';
+
 if ( ! defined( 'INNOVLATUQUE_VERSION' ) ) {
 	define( 'INNOVLATUQUE_VERSION', wp_get_theme( get_template() )->get( 'Version' ) );
 }

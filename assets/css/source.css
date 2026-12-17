@@ -381,3 +381,15 @@ dialog::backdrop { background: rgb(3 26 25 / 58%); }
 	.action:hover, .story:hover .story-art img, .story:hover .story-art::before,
 	.story:hover .story-more .icon { transform: none; }
 }
+
+/* Transport intermunicipal */
+.transport { padding-block: 2rem 4rem; }
+.transport p { color: var(--muted); margin-bottom: 1rem; }
+.transport details { margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
+.transport summary { cursor: pointer; padding: 1rem; background: var(--tint); font-weight: 700; }
+.transport summary:focus-visible { outline-offset: -4px; }
+.transport-routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2rem; padding: 1rem; }
+.transport h3 { color: var(--accent); font-weight: 700; margin-bottom: .6rem; }
+.transport dl div { display: flex; justify-content: space-between; padding-block: .45rem; border-top: 1px solid var(--line); }
+.transport dd { font-variant-numeric: tabular-nums; }
+.transport a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }

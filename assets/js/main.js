@@ -7,6 +7,8 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		}
 	}
 
+	const rides = Array.from( document.querySelectorAll( '#transport .transport-routes dl' ),
+		( list, i ) => installRide( list, i % 2 ) );
 	const { translations } = window.innovlatuqueData || {};
 	const root = document.documentElement;
 	const switcher = document.querySelector( '[data-lang-switcher]' );
@@ -25,6 +27,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 			return;
 		}
 		root.lang = lang === 'fr' ? 'fr-CA' : 'en-CA';
+		rides.forEach( ride => ride.draw() );
 		document.querySelectorAll( '[data-lang]' ).forEach( ( element ) => {
 			const key = element.dataset.lang;
 			const label = labels[ key ] ?? labels.assistant?.[ key ];
@@ -157,3 +160,77 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		measure();
 	}
 } );
+
+// Simulation accélérée, sans géolocalisation.
+function installRide( list, reverse ) {
+	const rows = Array.from( list.children );
+	const panel = document.createElement( 'div' );
+	panel.className = 'ride';
+	panel.innerHTML = `<div class="ride-track" aria-hidden="true">
+		<div class="ride-line"></div>
+		<div class="ride-bus"><svg viewBox="0 0 50 26" width="50" height="26">
+			<rect x="1" y="1" width="48" height="21" rx="5" fill="#123d35"/>
+			<path fill="#adf4dc" d="M4 4h8v8H4zm10 0h8v8h-8zm10 0h8v8h-8zm11 0h5v15h-5zm7 0h4v9h-4z"/>
+			<path stroke="#ffc659" stroke-width="3" d="M1 16H33M43 16h6"/>
+			<g stroke="#112b28" stroke-width="3" fill="white"><circle cx="10" cy="22" r="3"/><circle cx="39" cy="22" r="3"/></g>
+		</svg></div></div>
+		<div class="ride-controls"><button type="button"></button><span></span></div>`;
+	list.before( panel );
+	const track = panel.firstElementChild;
+	const button = panel.querySelector( 'button' );
+	const status = panel.querySelector( 'span' );
+	const reduced = matchMedia( '(prefers-reduced-motion: reduce)' );
+	if ( reverse ) track.style.transform = 'scaleX(-1)';
+	const dots = rows.map( ( row, index ) => {
+		const dot = document.createElement( 'i' );
+		dot.style.left = 100 * index / ( rows.length - 1 ) + '%';
+		track.append( dot );
+		return dot;
+	} );
+	let elapsed = 0, last = 0, frame = 0;
+	const end = ( rows.length - 1 ) * 2200;
+
+	function draw() {
+		const index = Math.floor( elapsed / 2200 );
+		const t = reduced.matches ? 0 : Math.max( 0, ( elapsed % 2200 - 800 ) / 1400 );
+		const position = index + t * t * ( 3 - 2 * t );
+		track.style.setProperty( '--progress', 100 * position / ( rows.length - 1 ) + '%' );
+		rows.forEach( ( row, i ) => {
+			dots[i].classList.toggle( 'passed', i <= index );
+			row.classList.toggle( 'ride-current', elapsed > 0 && i === index );
+		} );
+		const english = document.documentElement.lang.startsWith( 'en' );
+		const labels = english ? [ '▶ Simulate trip', 'Ⅱ Pause', '▶ Resume', '↻ Replay' ]
+			: [ '▶ Simuler le trajet', 'Ⅱ Pause', '▶ Reprendre', '↻ Rejouer' ];
+		const label = labels[ frame ? 1 : elapsed === end ? 3 : elapsed ? 2 : 0 ];
+		if ( button.textContent !== label ) button.textContent = label;
+		const text = ( english ? 'Stop ' : 'Arrêt ' ) + ( index + 1 ) + '/' + rows.length;
+		if ( status.textContent !== text ) status.textContent = text;
+	}
+
+	function pause() {
+		cancelAnimationFrame( frame );
+		frame = 0;
+		draw();
+	}
+
+	function tick( now ) {
+		elapsed = Math.min( end, elapsed + Math.max( 0, now - last ) );
+		last = now;
+		frame = elapsed < end ? requestAnimationFrame( tick ) : 0;
+		draw();
+	}
+
+	button.onclick = () => {
+		if ( frame ) return pause();
+		if ( elapsed === end ) elapsed = 0;
+		last = performance.now();
+		frame = requestAnimationFrame( tick );
+		draw();
+	};
+	const details = list.closest( 'details' );
+	details?.addEventListener( 'toggle', () => { if ( ! details.open ) pause(); } );
+	document.addEventListener( 'visibilitychange', () => { if ( document.hidden ) pause(); } );
+	draw();
+	return { draw, reset() { elapsed = 0; pause(); } };
+}

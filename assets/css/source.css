@@ -402,3 +402,14 @@ dialog::backdrop { background: rgb(3 26 25 / 58%); }
 .bus-grid h4 { font-size: 1rem; font-weight: 700; margin: 0 0 .45rem; }
 .bus-price { display: flex; justify-content: space-between; gap: .5rem; }
 .bus-grid a { display: inline-block; padding-top: .45rem; }
+
+.ride { padding: .75rem; margin-block: .8rem; background: var(--tint, #eaf5ef); border-radius: 14px; }
+.ride-track { position: relative; height: 44px; margin: 0 26px; }
+.ride-line { position: absolute; inset: 30px 0 auto; height: 4px; background: linear-gradient(to right, var(--accent, #087757) var(--progress), #aac3b9 var(--progress)); }
+.ride-track i { position: absolute; top: 26px; width: 12px; height: 12px; transform: translateX(-50%); background: white; border: 2px solid #7ca496; border-radius: 50%; }
+.ride-track .passed { background: var(--accent, #087757); border-color: var(--accent, #087757); }
+.ride-bus { position: absolute; left: var(--progress); transform: translateX(-50%); width: 50px; }
+.ride-bus svg { position: static; width: 50px; opacity: 1; display: block; }
+.ride-controls { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .88rem; }
+.ride button { background: #087757; color: white; padding: .65rem .8rem; border-radius: .65rem; font-weight: 700; }
+.ride-current { background: var(--tint, #eaf5ef); box-shadow: inset -4px 0 var(--accent, #087757); padding-right: .65rem; font-weight: bold; }

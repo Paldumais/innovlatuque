@@ -393,3 +393,12 @@ dialog::backdrop { background: rgb(3 26 25 / 58%); }
 .transport dl div { display: flex; justify-content: space-between; padding-block: .45rem; border-top: 1px solid var(--line); }
 .transport dd { font-variant-numeric: tabular-nums; }
 .transport a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+
+.bus-info { font-size: .92rem; margin-block: 1.5rem; }
+.bus-info h3 { font-size: 1.3rem; font-weight: 750; margin: 1.6rem 0 .4rem; }
+.bus-info strong { color: var(--accent, #087757); }
+.bus-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin-block: 1rem; }
+.bus-grid > div { padding: 1rem; border-radius: .9rem; background: var(--tint, #eff6f1); line-height: 1.55; }
+.bus-grid h4 { font-size: 1rem; font-weight: 700; margin: 0 0 .45rem; }
+.bus-price { display: flex; justify-content: space-between; gap: .5rem; }
+.bus-grid a { display: inline-block; padding-top: .45rem; }

@@ -9,6 +9,14 @@ document.addEventListener( 'DOMContentLoaded', () => {
 
 	const rides = Array.from( document.querySelectorAll( '#transport .transport-routes dl' ),
 		( list, i ) => installRide( list, i % 2 ) );
+	const lists = document.querySelectorAll( '#transport .transport-routes dl' );
+	if ( lists.length === 4 ) {
+		const bindStops = installTripPlanner( document.querySelector( '#transport .bus-info' ), ( period, reverse ) => {
+			const times = Array.from( lists[ period * 2 + Number( reverse ) ].querySelectorAll( 'dd' ), dd => dd.textContent );
+			return reverse ? times.reverse() : times;
+		} );
+		lists.forEach( ( list, i ) => bindStops( list, i % 2, Math.floor( i / 2 ) ) );
+	}
 	const { translations } = window.innovlatuqueData || {};
 	const root = document.documentElement;
 	const switcher = document.querySelector( '[data-lang-switcher]' );
@@ -233,4 +241,92 @@ function installRide( list, reverse ) {
 	document.addEventListener( 'visibilitychange', () => { if ( document.hidden ) pause(); } );
 	draw();
 	return { draw, reset() { elapsed = 0; pause(); } };
+}
+
+// Les indices suivent l’ordre des arrêts de La Tuque à Trois-Rivières.
+function installTripPlanner( info, getTimes ) {
+	const [ fares, places ] = info.querySelectorAll( '.bus-grid' );
+	const names = Array.from( places.querySelectorAll( 'h4' ), h => h.textContent );
+	const dialog = document.createElement( 'dialog' );
+	dialog.className = 'trip-sheet';
+	dialog.setAttribute( 'aria-labelledby', 'trip-title' );
+	document.body.append( dialog );
+
+	function openTrip( destination, origin, period ) {
+		const en = document.documentElement.lang.startsWith( 'en' );
+		const title = en ? 'Your trip' : 'Votre trajet';
+		dialog.innerHTML = `<form method="dialog"><button aria-label="${ en ? 'Close' : 'Fermer' }">×</button></form>
+			<h2 id="trip-title">${ title }</h2>
+			<div class="trip-pair"><label>${ en ? 'From' : 'Départ' }<select></select></label>
+			<label>Destination<select></select></label></div>
+			<label>${ en ? 'Travel days' : 'Jours de déplacement' }<select>
+			<option>${ en ? 'Monday to Thursday' : 'Du lundi au jeudi' }</option>
+			<option>${ en ? 'Friday and Sunday' : 'Vendredi et dimanche' }</option>
+			</select></label><div aria-live="polite"></div>`;
+		const [ from, to, days ] = dialog.querySelectorAll( 'select' );
+		const result = dialog.lastElementChild;
+		for ( const field of [ from, to ] ) {
+			names.forEach( name => field.add( new Option( name ) ) );
+		}
+		from.selectedIndex = origin;
+		to.selectedIndex = destination;
+		days.selectedIndex = period;
+		function update() {
+			const a = from.selectedIndex, b = to.selectedIndex;
+			Array.from( from.options ).forEach( ( option, i ) => option.disabled = i === b );
+			Array.from( to.options ).forEach( ( option, i ) => option.disabled = i === a );
+			const times = getTimes( days.selectedIndex, a > b );
+			const minutes = time => {
+				const [ h, m ] = time.match( /\d+/g ).map( Number );
+				return h * 60 + m;
+			};
+			const duration = minutes( times[b] ) - minutes( times[a] );
+			const length = ( duration >= 60 ? Math.floor( duration / 60 ) + ' h ' : '' ) +
+				( duration % 60 ? duration % 60 + ' min' : '' );
+			result.innerHTML = `<h3>${ times[a] } → ${ times[b] } · ${ length }</h3>`;
+			const pair = document.createElement( 'div' );
+			pair.className = 'trip-pair';
+			for ( const i of [ a, b ] ) {
+				const stop = places.children[i].cloneNode( true );
+				stop.querySelector( 'h4' ).textContent = ( i === a ?
+					( en ? 'Board' : 'Monter' ) : ( en ? 'Exit' : 'Descendre' ) ) + ' · ' + names[i];
+				pair.append( stop );
+			}
+			result.append( pair );
+			// Ne pas extrapoler les tarifs entre arrêts intermédiaires.
+			const low = Math.min( a, b ), high = Math.max( a, b );
+			let group;
+			if ( low === 0 ) group = high <= 2 ? 2 : 0;
+			else if ( high === 5 ) group = low <= 2 ? 2 : 1;
+			const heading = document.createElement( 'h4' );
+			heading.textContent = en ? 'Fares · Cash only' : 'Tarifs · Argent comptant seulement';
+			result.append( heading );
+			if ( group !== undefined ) {
+				fares.children[group].querySelectorAll( '.bus-price' ).forEach( row => result.append( row.cloneNode( true ) ) );
+				result.append( info.querySelector( '[data-lang="busKids"]' ).cloneNode( true ) );
+			} else {
+				result.append( en ? 'Call to confirm the fare for this trip.' : 'Appelez pour confirmer le tarif de ce trajet.' );
+			}
+			result.append( document.createElement( 'br' ), info.querySelector( 'a[href^="tel:"]' ).cloneNode( true ) );
+		}
+		dialog.onchange = update;
+		update();
+		dialog.showModal();
+		dialog.scrollTop = 0;
+	}
+
+	return ( list, reverse, period ) => {
+		Array.from( list.children ).forEach( ( row, i ) => {
+			const destination = reverse ? names.length - 1 - i : i;
+			const origin = ( i === 0 ) !== Boolean( reverse ) ? names.length - 1 : 0;
+			const cell = row.querySelector( 'dt' ) || row;
+			const button = document.createElement( 'button' );
+			button.type = 'button';
+			button.className = 'trip-stop';
+			button.setAttribute( 'aria-haspopup', 'dialog' );
+			button.textContent = cell.firstChild.textContent;
+			cell.firstChild.replaceWith( button );
+			button.onclick = () => openTrip( destination, origin, period );
+		} );
+	};
 }
